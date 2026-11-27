@@ -2,7 +2,7 @@
   "use strict";
   const api = typeof browser !== "undefined" ? browser : chrome;
 
-  let settings = { enabled: true, mode: "hide", companies: [], keywords: [] };
+  let settings = { enabled: true, mode: "hide", teamlyzer: true, companies: [], keywords: [] };
 
   // ---------- utilitários ----------
   const norm = (s) =>
@@ -172,17 +172,18 @@
       }
       set.add(c);
     });
-    // recurso: em páginas de vagas, qualquer <li> com link para uma vaga
-    if (location.pathname.startsWith("/jobs")) {
+    // 1.º método fiável no LinkedIn novo: o botão "Fechar vaga de …"
+    dismissCards(set);
+    // os métodos de recurso só entram se os fiáveis não encontrarem nada
+    if (!set.size && location.pathname.startsWith("/jobs")) {
       document.querySelectorAll(JOB_LINK_SEL).forEach((a) => {
         if (a.closest(CARD_SEL) || a.closest(".ljb-card")) return;
         if (a.closest(".jobs-search__job-details, .jobs-details, .job-view-layout")) return; // painel de detalhe
         const card = cardFromLink(a);
         if (card) set.add(card);
       });
-      heuristicCards(set);
+      if (!set.size) heuristicCards(set);
     }
-    dismissCards(set);
     // remover cartões que estão dentro de outro cartão
     const all = [...set];
     return all.filter((c) => !all.some((o) => o !== c && o.contains(c)));
@@ -246,12 +247,36 @@
   }
 
   // ---------- botão "bloquear empresa" ----------
+  // linha própria no fim do cartão (no fluxo normal, sem posicionamento absoluto,
+  // porque o LinkedIn usa "display: contents" e um botão solto ia parar a outro cartão)
+  function getRow(card, create) {
+    let row = card.querySelector(":scope > .ljb-row");
+    if (!row && create) {
+      row = document.createElement("div");
+      row.className = "ljb-row";
+      // cliques nesta linha não selecionam nem abrem a vaga no LinkedIn
+      for (const ev of ["click", "mousedown", "pointerdown"]) row.addEventListener(ev, (e) => e.stopPropagation());
+      card.appendChild(row);
+    }
+    return row;
+  }
+
+  function cleanupRow(card) {
+    const row = getRow(card, false);
+    if (row && !row.children.length) row.remove();
+  }
+
   function ensureButton(card, company) {
-    let btn = card.querySelector(":scope > .ljb-btn");
+    const old = card.querySelector(":scope > .ljb-btn"); // versões antigas
+    if (old) old.remove();
+    let row = getRow(card, false);
+    let btn = row && row.querySelector(":scope > .ljb-btn");
     if (!company || !settings.enabled) {
       if (btn) btn.remove();
+      cleanupRow(card);
       return;
     }
+    row = getRow(card, true);
     if (!btn) {
       btn = document.createElement("button");
       btn.className = "ljb-btn";
@@ -274,12 +299,84 @@
           await api.storage.local.set({ companies });
         }
       }, true);
-      card.appendChild(btn);
+      row.appendChild(btn); // fica sempre à direita
     }
     if (btn.dataset.company !== company) {
       btn.dataset.company = company;
       btn.title = "Bloquear a empresa “" + company + "”";
     }
+  }
+
+  // ---------- salário do Teamlyzer por baixo da vaga ----------
+  const tlCache = new Map(); // empresa normalizada -> dados | "pending"
+
+  function requestTl(company) {
+    const k = norm(company);
+    if (tlCache.has(k)) return tlCache.get(k);
+    tlCache.set(k, "pending");
+    Promise.resolve(api.runtime.sendMessage({ type: "tl-lookup", company }))
+      .then((r) => tlCache.set(k, r || { error: true }), () => tlCache.set(k, { error: true }))
+      .finally(schedule);
+    return "pending";
+  }
+
+  function span(text, cls) {
+    const e = document.createElement("span");
+    e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  function renderTl(el, d) {
+    el.textContent = "";
+    el.classList.toggle("ljb-tl-muted", !d || d === "pending" || d.error || !d.found || !d.salary);
+    if (d === "pending") { el.append(span("Teamlyzer: a procurar salários…")); return; }
+    if (!d || d.error) { el.append(span("Teamlyzer: indisponível de momento")); return; }
+    if (!d.found) { el.append(span("Teamlyzer: empresa não encontrada")); return; }
+
+    const a = document.createElement("a");
+    a.href = d.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.title = "Abrir " + d.name + " no Teamlyzer";
+    a.className = "ljb-tl-link";
+    a.append(span("💶 "));
+    if (d.salary) {
+      a.append(span(d.salary, "ljb-tl-salary"));
+      if (d.trend === "up") a.append(span(" ▲", "ljb-tl-up"));
+      if (d.trend === "down") a.append(span(" ▼", "ljb-tl-down"));
+    } else {
+      a.append(span("Sem dados salariais"));
+    }
+    el.append(a);
+    const sal = Number(d.salaries) || 0;
+    const n = Number(d.reviewsJob) || 0;
+    el.append(span(` · ${sal} salário${sal === 1 ? "" : "s"}`, sal < 5 ? "ljb-tl-few" : "ljb-tl-extra"));
+    if (d.rating > 0) el.append(span(" · ★ " + d.rating.toFixed(1), "ljb-tl-extra"));
+    el.append(span(` · ${n} review${n === 1 ? "" : "s"}`, n < 5 ? "ljb-tl-few" : "ljb-tl-extra"));
+  }
+
+  function ensureTl(card, company) {
+    const old = card.querySelector(":scope > .ljb-tl"); // versões antigas
+    if (old) old.remove();
+    let row = getRow(card, false);
+    let el = row && row.querySelector(":scope > .ljb-tl");
+    if (!settings.teamlyzer || !company || card.classList.contains("ljb-hidden")) {
+      if (el) el.remove();
+      cleanupRow(card);
+      return;
+    }
+    const d = requestTl(company);
+    if (!el) {
+      row = getRow(card, true);
+      el = document.createElement("div");
+      el.className = "ljb-tl";
+      row.insertBefore(el, row.firstChild); // à esquerda do botão 🚫
+    }
+    const sig = norm(company) + "|" + (typeof d === "string" ? d : JSON.stringify(d));
+    if (el.dataset.sig === sig) return;
+    el.dataset.sig = sig;
+    renderTl(el, d);
   }
 
   // ---------- aplicar ----------
@@ -312,6 +409,7 @@
         delete card.dataset.ljbReason;
       }
       ensureButton(card, info.company);
+      ensureTl(card, info.company);
      } catch (e) { console.error("[Bloqueador] erro num cartão:", e, card); }
     }
     if (count !== lastCount) {
@@ -327,16 +425,21 @@
   };
 
   async function loadSettings() {
-    const s = await api.storage.local.get(null);
+    const s = await api.storage.local.get(["enabled", "mode", "teamlyzer", "companies", "keywords"]);
     settings = {
       enabled: s.enabled !== false,
       mode: s.mode === "dim" ? "dim" : "hide",
+      teamlyzer: s.teamlyzer !== false,
       companies: Array.isArray(s.companies) ? s.companies : [],
       keywords: Array.isArray(s.keywords) ? s.keywords : [],
     };
   }
 
-  api.storage.onChanged.addListener(() => { loadSettings().then(scan, scan); });
+  const SETTING_KEYS = ["enabled", "mode", "teamlyzer", "companies", "keywords"];
+  api.storage.onChanged.addListener((changes) => {
+    if (!Object.keys(changes).some((k) => SETTING_KEYS.includes(k))) return;
+    loadSettings().then(scan, scan);
+  });
 
   console.log("[Bloqueador] ativo em", location.href);
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });

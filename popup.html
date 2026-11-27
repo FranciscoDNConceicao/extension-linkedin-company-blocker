@@ -20,6 +20,9 @@
         <option value="dim">Mostrar esbatidas</option>
       </select>
     </label>
+    <label class="row" style="margin-top:8px">Mostrar salários do Teamlyzer
+      <input type="checkbox" id="teamlyzer">
+    </label>
   </section>
 
   <section>
@@ -43,6 +46,10 @@
   <section>
     <h2>Guardar de vez</h2>
     <p class="hint" style="margin-top:0">Copia a lista e cola-a por cima de tudo no ficheiro <code>lista.json</code> da pasta da extensão. Assim nunca se perde.</p>
+    <label class="row" style="margin-top:6px">Cópia automática para Transferências
+      <input type="checkbox" id="autoBackup">
+    </label>
+    <p class="hint" id="backup-info" style="margin-top:4px"></p>
     <div class="row" style="margin-top:6px">
       <button id="copy-json" type="button">Copiar para lista.json</button>
       <span id="copy-ok" class="hint" style="margin:0"></span>

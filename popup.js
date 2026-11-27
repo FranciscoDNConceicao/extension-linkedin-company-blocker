@@ -3,10 +3,11 @@ const $ = (id) => document.getElementById(id);
 const key = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 async function get() {
-  const s = await api.storage.local.get(null);
+  const s = await api.storage.local.get(["enabled", "mode", "teamlyzer", "companies", "keywords"]);
   return {
     enabled: s.enabled !== false,
     mode: s.mode === "dim" ? "dim" : "hide",
+    teamlyzer: s.teamlyzer !== false,
     companies: Array.isArray(s.companies) ? s.companies : [],
     keywords: Array.isArray(s.keywords) ? s.keywords : [],
   };
@@ -50,13 +51,21 @@ function renderList(name, items) {
 
 async function render() {
   const s = await get();
+  const b = await api.storage.local.get(["autoBackup", "backupAt"]);
+  if ($("autoBackup")) $("autoBackup").checked = b.autoBackup !== false;
+  if ($("backup-info")) $("backup-info").textContent = b.backupAt
+    ? "Última cópia: " + new Date(b.backupAt).toLocaleString("pt-PT") + " em Transferências\\Bloqueador LinkedIn\\lista.json"
+    : "Ainda não foi feita nenhuma cópia.";
   $("enabled").checked = s.enabled;
   $("mode").value = s.mode;
+  if ($("teamlyzer")) $("teamlyzer").checked = s.teamlyzer;
   renderList("companies", s.companies);
   renderList("keywords", s.keywords);
 }
 
 $("enabled").addEventListener("change", (e) => api.storage.local.set({ enabled: e.target.checked }));
+if ($("teamlyzer")) $("teamlyzer").addEventListener("change", (e) => api.storage.local.set({ teamlyzer: e.target.checked }));
+if ($("autoBackup")) $("autoBackup").addEventListener("change", (e) => api.storage.local.set({ autoBackup: e.target.checked }));
 $("mode").addEventListener("change", (e) => api.storage.local.set({ mode: e.target.value }));
 
 document.querySelectorAll("form.add").forEach((form) => {
@@ -103,5 +112,7 @@ $("copy-json").addEventListener("click", async () => {
   setTimeout(() => ($("copy-ok").textContent = ""), 3000);
 });
 
-api.storage.onChanged.addListener(render);
+api.storage.onChanged.addListener((changes) => {
+  if (Object.keys(changes).some((k) => !/^tl\d*:/.test(k))) render();
+});
 render();

@@ -1,15 +1,17 @@
 {
   "manifest_version": 2,
   "name": "Bloqueador de Vagas LinkedIn",
-  "version": "1.1.1",
-  "description": "Esconde vagas do LinkedIn de empresas ou com palavras no título que escolheres.",
+  "version": "1.3.0",
+  "description": "Esconde vagas do LinkedIn de empresas ou palavras que escolheres e mostra a média salarial do Teamlyzer.",
   "icons": {
     "48": "icon.svg",
     "96": "icon.svg"
   },
   "permissions": [
     "storage",
-    "*://*.linkedin.com/*"
+    "downloads",
+    "*://*.linkedin.com/*",
+    "https://pt.teamlyzer.com/*"
   ],
   "background": {
     "scripts": [

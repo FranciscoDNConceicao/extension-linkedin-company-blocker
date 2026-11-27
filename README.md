@@ -10,10 +10,24 @@ Esconde vagas do LinkedIn de empresas que escolheres, ou com certas palavras no 
 - Contador no ícone com o número de vagas escondidas na página.
 - Importar / exportar a lista (uma por linha; `#palavra` = palavra do título).
 
+## Salários do Teamlyzer
+Por baixo de cada vaga aparece a média salarial da empresa no [Teamlyzer](https://pt.teamlyzer.com),
+comparada com a média da indústria (▲ acima / ▼ abaixo) e a nota da empresa. Clicar abre a página no Teamlyzer.
+- Se a empresa não tem salários registados, aparece "Sem dados salariais" (com a média da indústria, se houver).
+- Se o nome não existe no Teamlyzer, aparece "empresa não encontrada".
+- Os resultados ficam em cache 7 dias (1 dia para as não encontradas) e há no máximo 2 pedidos de cada vez.
+- Pode ser desligado no painel ("Mostrar salários do Teamlyzer").
+
 ## A tua lista fica guardada em `lista.json`
 Sempre que a extensão arranca, junta as empresas e palavras de `lista.json` às que estão no Firefox.
 Depois de acrescentares empresas no painel, clica em **Copiar para lista.json** e cola por cima de tudo no ficheiro.
 Para **remover** uma empresa de vez, tira-a também do `lista.json` (senão volta a aparecer ao reabrir).
+
+## Cópia de segurança automática
+Sempre que a lista muda (por exemplo, ao clicar no 🚫), a extensão grava
+`Transferências\Bloqueador LinkedIn\lista.json` com a lista atual (substitui a anterior).
+Para a pôr na extensão, copia esse ficheiro por cima do `lista.json` desta pasta.
+Pode ser desligada no painel.
 
 ## Instalar (temporário, para testar)
 1. Abre `about:debugging#/runtime/this-firefox` no Firefox.
