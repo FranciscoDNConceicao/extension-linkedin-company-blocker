@@ -1,0 +1,50 @@
+{
+  "manifest_version": 2,
+  "name": "Bloqueador de Vagas LinkedIn",
+  "version": "1.1.1",
+  "description": "Esconde vagas do LinkedIn de empresas ou com palavras no título que escolheres.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "permissions": [
+    "storage",
+    "*://*.linkedin.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_icon": "icon.svg",
+    "default_title": "Bloqueador de Vagas LinkedIn",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.linkedin.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "bloqueador-vagas-linkedin@local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+.ljb-card { position: relative !important; }
+
+.ljb-hidden { display: none !important; }
+
+.ljb-dim { opacity: 0.25 !important; filter: grayscale(1); max-height: 64px !important; overflow: hidden !important; }
+.ljb-dim::before {
+  content: "🚫 " attr(data-ljb-reason);
+  display: block;
+  font: 600 12px/1.4 system-ui, sans-serif;
+  color: #d93025;
+  padding: 4px 8px;
+}
+.ljb-dim:hover { opacity: 0.8 !important; max-height: none !important; }
+
+.ljb-btn {
+  position: absolute;
+  top: 6px;
+  right: 40px;
+  z-index: 5;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #ccc;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 13px;
+  line-height: 24px;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s;
+  padding: 0;
+}
+.ljb-card:hover > .ljb-btn { opacity: 1; }
+.ljb-btn:hover { background: #fde8e7; border-color: #d93025; }
+.ljb-dim > .ljb-btn { display: none; }

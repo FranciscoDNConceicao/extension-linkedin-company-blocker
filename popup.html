@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Bloqueador de Vagas</h1>
+    <label class="switch" title="Ligar/desligar">
+      <input type="checkbox" id="enabled">
+      <span></span>
+    </label>
+  </header>
+
+  <section>
+    <label class="row">Vagas bloqueadas:
+      <select id="mode">
+        <option value="hide">Esconder totalmente</option>
+        <option value="dim">Mostrar esbatidas</option>
+      </select>
+    </label>
+  </section>
+
+  <section>
+    <h2>Empresas <span class="count" id="companies-count"></span></h2>
+    <form class="add" data-list="companies">
+      <input type="text" placeholder="Ex.: Randstad" autocomplete="off">
+      <button type="submit">Adicionar</button>
+    </form>
+    <ul class="chips" id="companies"></ul>
+  </section>
+
+  <section>
+    <h2>Palavras no título <span class="count" id="keywords-count"></span></h2>
+    <form class="add" data-list="keywords">
+      <input type="text" placeholder="Ex.: Sénior, Estágio" autocomplete="off">
+      <button type="submit">Adicionar</button>
+    </form>
+    <ul class="chips" id="keywords"></ul>
+  </section>
+
+  <section>
+    <h2>Guardar de vez</h2>
+    <p class="hint" style="margin-top:0">Copia a lista e cola-a por cima de tudo no ficheiro <code>lista.json</code> da pasta da extensão. Assim nunca se perde.</p>
+    <div class="row" style="margin-top:6px">
+      <button id="copy-json" type="button">Copiar para lista.json</button>
+      <span id="copy-ok" class="hint" style="margin:0"></span>
+    </div>
+  </section>
+
+  <details>
+    <summary>Importar / exportar</summary>
+    <p class="hint">Uma entrada por linha. Linhas a começar por <code>#</code> são palavras do título; as outras são empresas.</p>
+    <textarea id="bulk" rows="6"></textarea>
+    <div class="row">
+      <button id="export" type="button">Exportar</button>
+      <button id="import" type="button">Importar (juntar)</button>
+    </div>
+  </details>
+
+  <p class="hint">Dica: passa o rato por cima de uma vaga e clica em 🚫 para bloquear logo a empresa.</p>
+  <script src="popup.js"></script>
+</body>
+</html>
